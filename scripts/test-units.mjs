@@ -15,6 +15,7 @@ const schema = fs.readFileSync('schemas/org.gnome.shell.extensions.shelf-dock.gs
 for (const key of [
     'shelf-icon-effect',
     'shelf-reflection-opacity',
+    'shelf-angle',
     'isolate-workspaces',
     'use-system-icons',
     'show-mounts',
@@ -22,8 +23,16 @@ for (const key of [
 ]) {
     assert.ok(schema.includes(`name="${key}"`), `Missing schema key: ${key}`);
 }
+assert.ok(schema.includes('<range min="35" max="85"/>'), 'shelf-angle range must be 35..85');
 for (const nick of ['focus-or-cycle', 'focus-or-minimize', 'focus-or-previews'])
     assert.ok(schema.includes(`nick="${nick}"`), `Missing click-action nick: ${nick}`);
+
+// 2b. Surface & CSS safety invariants (premultiplied ARGB32 noise tile + no multi-layer box-shadow)
+const surfaceSrc = fs.readFileSync('surface2d.js', 'utf8');
+assert.ok(surfaceSrc.includes('cachedNoiseBuf') && surfaceSrc.includes('cachedNoiseSurface'), 'surface2d.js must pin noise buffer and surface');
+assert.ok(surfaceSrc.includes('const c = v > 128 ? a : 0;'), 'surface2d.js noise tile must emit premultiplied ARGB32 bytes');
+const cssSrc = fs.readFileSync('stylesheet.css', 'utf8');
+assert.ok(!/box-shadow\s*:[^;]*,/.test(cssSrc), 'stylesheet.css must not use comma-separated multi-layer box-shadow unsupported by St');
 
 // 3. Test pure reflection shader curve math (no NaN / monotonic / fades cleanly to 0)
 const fade = uvY => {

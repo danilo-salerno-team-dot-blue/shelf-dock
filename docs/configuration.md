@@ -11,19 +11,25 @@ Schema: `org.gnome.shell.extensions.shelf-dock` (open Preferences with `make pre
 | `extend-panel` | `false` | Floating centered dock (`false`) vs. full-edge panel mode (`true`) |
 | `dock-fixed` | `true` | Reserve screen space (`true`) or enable intellihide (`false`) |
 | `hover-animation` | `true` | VSync-locked continuous wave magnification (`60–240 Hz`) |
-| `follow-color-scheme` | `true` | Auto-switch Dark/Light theme pair with GNOME Quick Settings |
 | `background-blur` | `true` | Live GPU `Shell.BlurEffect` in straight-edged `extend-panel` mode on flat/glass themes (paused in Overview) |
 | `blur-radius` | `20` | Background blur radius in logical pixels (`4`–`40`) |
 | `edge-margin` | `-1` | Distance in logical pixels from the screen edge in floating mode (`-1` keeps each theme's default; `0`–`48` overrides it) |
+| `follow-color-scheme` | `true` | Auto-switch Dark/Light theme pair with GNOME Quick Settings |
 | `icon-size` | `48` | Preferred icon size in logical pixels (`24`–`64`), auto-scaled to fit |
 | `background-opacity` | `84` | Dock surface / 3D shelf opacity percentage (`10`–`100`) |
-| `click-action` | `'focus-or-cycle'` | `'focus-or-cycle'` or `'focus-or-minimize'` |
+| `click-action` | `'focus-or-cycle'` | `'focus-or-cycle'`, `'focus-or-minimize'`, or `'focus-or-previews'` |
 | `show-trash` | `true` | Show live 3D vector Trash icon |
 | `show-apps-button` | `true` | Show native 3×3 Show Applications squircle |
 | `accent-style` | `'system'` | `'system'` (live `org.gnome.desktop.interface` `accent-color` / `-st-accent-color`), `'neutral'`, `'blue'`, or `'orange'` |
 | `monitor-mode` | `'primary'` | `'primary'` or `'all'` |
 | `skip-startup-overview` | `true` | Open directly to the desktop instead of Overview on login |
+| `shelf-icon-effect` | `'both'` | `'both'`, `'shadow'`, `'reflection'`, or `'none'` on 3D perspective shelves |
+| `shelf-reflection-opacity` | `35` | Peak opacity percentage of mirrored icon reflections on glossy 3D shelves (`10`–`80`, live) |
 | `shelf-angle` | `61` | Side bevel perspective angle in degrees for 3D shelves (`35`–`85`, live) |
+| `isolate-workspaces` | `false` | Show running dots and prefer click focus only for windows on the active workspace |
+| `scroll-workspace` | `true` | Scroll over empty space on the dock to switch between adjacent workspaces |
+| `use-system-icons` | `false` | Render standard icon theme icons instead of custom drawings for Trash and Show Applications |
+| `show-mounts` | `false` | Display removable mounted drives before Trash with quick open and eject/unmount actions |
 
 ## Shortcuts & Mouse Interactions
 
