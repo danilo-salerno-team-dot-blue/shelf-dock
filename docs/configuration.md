@@ -52,15 +52,21 @@ Schema: `org.gnome.shell.extensions.shelf-dock` (open Preferences with `make pre
 
 | File | Responsibility |
 | --- | --- |
-| `extension.js` | Extension lifecycle, overview dash replacement, `follow-color-scheme` sync |
-| `dock.js` | Core dock UI, layout metrics, HiDPI scale, `Shell.BlurEffect`, VSync-locked `Clutter.Timeline` wave loop, DND parting, `AppMenu`, live `.dash-label` tooltip |
-| `shelf3d.js` | Cairo 3D perspective shelf renderer (Glass, Wood, Brushed Metal, Matte Shelf) |
-| `surface2d.js` | Cairo flat & glass renderer (continuous squircles, optical fill, top-lip sheen, micro-noise grain, rim lighting) |
-| `icons.js` | HiDPI Cairo vector icons for **Show Applications** and **Trash** |
-| `badges.js` | `com.canonical.Unity.LauncherEntry` (`count`, `urgent`, `progress`) + native `Main.messageTray` unread fallback |
-| `intellihide.js` | Overlap detection and edge-hover trigger for auto-hide mode |
-| `trash.js` | Async `trash:///` GIO monitor & Nautilus D-Bus Empty Trash helper |
-| `prefs.js` | Libadwaita Preferences UI with live Cairo theme previews |
+| `extension.js` | Extension lifecycle, overview dash replacement, `follow-color-scheme` sync (required at root by GNOME Shell) |
+| `prefs.js` | Libadwaita Preferences UI with live Cairo theme previews (required at root by GNOME Shell) |
+| `src/constants.js` | Shared palette, accent/style CSS maps, hover wave profiles, and layout constants |
+| `src/dock.js` | Core dock UI orchestrator, layout metrics, HiDPI scale, `Shell.BlurEffect`, DND parting, `AppMenu` |
+| `src/rendering/shelf3d.js` | Cairo 3D perspective shelf renderer (Glass, Wood, Brushed Metal, Matte Shelf) |
+| `src/rendering/surface2d.js` | Cairo flat & glass renderer (continuous squircles, optical fill, top-lip sheen, premultiplied micro-noise grain, rim lighting) |
+| `src/rendering/reflections.js` | GPU `Clutter.Clone` mirrored reflections (GLSL fade shader + 4-strip fallback + clean disposal) |
+| `src/rendering/icons.js` | HiDPI Cairo vector icons for **Show Applications** and **Trash** |
+| `src/ui/wave.js` | Pure cosine-bell wave math (`computeWaveTargets`) & VSync-locked `Clutter.Timeline` `WaveController` |
+| `src/ui/tooltip.js` | Native `.dash-label` tooltip synced directly to wave rest bounds |
+| `src/ui/windowPreviews.js` | Lightweight multi-window preview popup menu |
+| `src/services/badges.js` | `com.canonical.Unity.LauncherEntry` (`count`, `urgent`, `progress`) + native `Main.messageTray` unread fallback |
+| `src/services/intellihide.js` | Overlap detection and edge-hover trigger for auto-hide mode |
+| `src/services/trash.js` | Async `trash:///` GIO monitor & Nautilus D-Bus Empty Trash helper |
+| `src/services/volumes.js` | Removable mounted drives monitor with open and eject/unmount actions |
 
 ## Architecture Diagram
 

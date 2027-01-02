@@ -3,9 +3,9 @@ INSTALL_DIR := $(HOME)/.local/share/gnome-shell/extensions/$(UUID)
 BUNDLE := dist/$(UUID).shell-extension.zip
 
 JS_FILES := extension.js prefs.js \
-	src/dock.js \
+	src/constants.js src/dock.js \
 	src/rendering/shelf3d.js src/rendering/surface2d.js src/rendering/reflections.js src/rendering/icons.js \
-	src/ui/tooltip.js src/ui/windowPreviews.js \
+	src/ui/tooltip.js src/ui/wave.js src/ui/windowPreviews.js \
 	src/services/badges.js src/services/intellihide.js src/services/trash.js src/services/volumes.js
 SCHEMA_DIR := schemas
 SCHEMA_XML := $(SCHEMA_DIR)/org.gnome.shell.extensions.shelf-dock.gschema.xml

@@ -7,19 +7,17 @@ import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
-// Official GNOME 47–51 org.gnome.desktop.interface accent-color RGB palette
-const GNOME_ACCENT_RGB = {
-    blue: [0.21, 0.52, 0.89],
-    teal: [0.13, 0.56, 0.64],
-    green: [0.23, 0.58, 0.51],
-    yellow: [0.78, 0.53, 0.02],
-    orange: [0.93, 0.36, 0.00],
-    red: [0.90, 0.24, 0.28],
-    pink: [0.84, 0.38, 0.60],
-    purple: [0.57, 0.25, 0.67],
-    slate: [0.44, 0.48, 0.56],
-};
-
+import {
+    ACCENT_CLASSES,
+    ANIMATION_TIME_MS,
+    DEFAULT_ICON_SIZE,
+    EDGE_TRIGGER_SIZE,
+    GNOME_ACCENT_RGB,
+    MAX_INDICATOR_DOTS,
+    MIN_ICON_SIZE,
+    SCREEN_EDGE_GUTTER,
+    STYLE_CLASSES,
+} from './constants.js';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 import {AppMenu} from 'resource:///org/gnome/shell/ui/appMenu.js';
 import {Dash} from 'resource:///org/gnome/shell/ui/dash.js';
@@ -41,60 +39,8 @@ import {drawSurface2D} from './rendering/surface2d.js';
 import {DockTooltip} from './ui/tooltip.js';
 import {TrashMonitor} from './services/trash.js';
 import {MountMonitor} from './services/volumes.js';
+import {WaveController} from './ui/wave.js';
 import {flushPendingPreviewDestroys, showWindowPreviewMenu} from './ui/windowPreviews.js';
-
-const ANIMATION_TIME_MS = 180;
-const HOVER_ANIMATION_MS = 135;
-const EDGE_TRIGGER_SIZE = 4;
-const MAX_INDICATOR_DOTS = 4;
-const MIN_ICON_SIZE = 12;
-const DEFAULT_ICON_SIZE = 46;
-const SCREEN_EDGE_GUTTER = 20;
-
-const ACCENT_CLASSES = {
-    system: 'gd-accent-system',
-    orange: 'gd-accent-orange',
-    blue: 'gd-accent-blue',
-    neutral: 'gd-accent-neutral',
-};
-
-const STYLE_CLASSES = {
-    classic: 'gd-style-classic',
-    'shelf-3d': 'gd-style-shelf-3d',
-    'shelf-3d-dark': 'gd-style-shelf-3d gd-style-shelf-3d-dark',
-    'shelf-wood': 'gd-style-shelf-3d gd-style-shelf-wood',
-    'shelf-wood-dark': 'gd-style-shelf-3d gd-style-shelf-3d-dark gd-style-shelf-wood gd-style-shelf-wood-dark',
-    'shelf-metal-light': 'gd-style-shelf-3d gd-style-shelf-metal-light',
-    'shelf-metal-dark': 'gd-style-shelf-3d gd-style-shelf-3d-dark gd-style-shelf-metal-dark',
-    'shelf-matte-light': 'gd-style-shelf-3d gd-style-shelf-matte-light',
-    'shelf-matte-dark': 'gd-style-shelf-3d gd-style-shelf-3d-dark gd-style-shelf-matte-dark',
-    'classic-light': 'gd-style-classic-light',
-    frosted: 'gd-style-frosted',
-    'frosted-light': 'gd-style-frosted-light',
-    'minimal-dark': 'gd-style-minimal gd-style-minimal-dark',
-    'minimal-light': 'gd-style-minimal gd-style-minimal-light',
-    'liquid-dark': 'gd-style-liquid gd-style-liquid-dark',
-    'liquid-light': 'gd-style-liquid gd-style-liquid-light',
-};
-
-const HOVER_PROFILES = {
-    classic: {scale: 1.16, lift: 5},
-    'classic-light': {scale: 1.16, lift: 5},
-    'shelf-3d': {scale: 1.24, lift: 7},
-    'shelf-3d-dark': {scale: 1.24, lift: 7},
-    'shelf-wood': {scale: 1.24, lift: 7},
-    'shelf-wood-dark': {scale: 1.24, lift: 7},
-    'shelf-metal-light': {scale: 1.24, lift: 7},
-    'shelf-metal-dark': {scale: 1.24, lift: 7},
-    'shelf-matte-light': {scale: 1.24, lift: 7},
-    'shelf-matte-dark': {scale: 1.24, lift: 7},
-    frosted: {scale: 1.16, lift: 5},
-    'frosted-light': {scale: 1.16, lift: 5},
-    'minimal-dark': {scale: 1.22, lift: 6},
-    'minimal-light': {scale: 1.22, lift: 6},
-    'liquid-dark': {scale: 1.44, lift: 14},
-    'liquid-light': {scale: 1.44, lift: 14},
-};
 
 /**
  * A single Shelf Dock instance bound to one monitor.
@@ -171,13 +117,18 @@ export class ShelfDock {
         this._blurEffect = null;
         this._surfaceCanvas = null;
         this._surfaceRepaintId = 0;
-        this._waveActive = false;
-        this._waveTimeline = null;
-        this._waveTimelineId = 0;
-        this._waveLastTimeUs = 0;
-        this._waveCursor = null;
-        this._waveState = new Map();
-        this._restCenters = null;
+        this._wave = new WaveController({
+            getActor: () => this._actor,
+            getButtons: () => this._getOrderedHoverButtons(),
+            getSlotSize: () => this._getLayoutMetrics().slotSize,
+            getStyle: () => this._dockStyle,
+            getPosition: () => this._position,
+            getTooltip: () => this._tooltip,
+            isVertical: this._isVertical,
+            isEnabled: () => this._hoverAnimation,
+            isAnimationsEnabled: () => this._enableAnimations,
+            isDestroyed: () => this._destroyed,
+        });
         this._trashIconRepaintId = 0;
         this._appsIconRepaintId = 0;
         this._tooltip = null;
@@ -1155,7 +1106,7 @@ export class ShelfDock {
     _positionFloating() {
         if (!this._actor || this._destroyed || !this._actor.get_stage())
             return;
-        this._restCenters = null;
+        this._wave?.invalidateRestCenters();
 
         const m = this._monitor;
         const scale = this._getScaleFactor();
@@ -1490,7 +1441,7 @@ export class ShelfDock {
             this._appsSpacer?.set_style(laneStyle);
         }
 
-        this._restCenters = null;
+        this._wave?.invalidateRestCenters();
         for (const [id, item] of this._appButtons) {
             if (item.progressTrack?.visible && item.progressFill)
                 this._applyProgressState(item.progressTrack, item.progressFill, this._badgeMonitor?.getState(id));
@@ -1582,229 +1533,16 @@ export class ShelfDock {
         return buttons;
     }
 
-    _easeButton(btn, scale, tx, ty, duration = HOVER_ANIMATION_MS) {
-        btn.remove_all_transitions();
-        btn.ease({
-            scale_x: scale,
-            scale_y: scale,
-            translation_x: tx,
-            translation_y: ty,
-            duration,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-        });
-    }
-
-    _stopWaveTicker() {
-        if (this._waveTimeline) {
-            this._waveTimeline.stop();
-            if (this._waveTimelineId) {
-                this._waveTimeline.disconnect(this._waveTimelineId);
-                this._waveTimelineId = 0;
-            }
-            this._waveTimeline = null;
-        }
-        this._waveLastTimeUs = 0;
-    }
-
     _resetHoverTransforms() {
-        this._stopWaveTicker();
-        this._waveActive = false;
-        this._waveCursor = null;
-        this._restCenters = null;
-        this._waveState.clear();
-        for (const btn of this._getOrderedHoverButtons()) {
-            btn.remove_all_transitions();
-            btn.set_scale(1.0, 1.0);
-            btn.set_translation(0, 0, 0);
-        }
-    }
-
-    _captureRestCenters(buttons) {
-        // Sample immutable layout rest bounds from allocation boxes (never transformed
-        // position/size, which includes active scale/translation and caused oscillation).
-        const entries = [];
-        for (const btn of buttons) {
-            const parent = btn.get_parent();
-            if (!parent)
-                continue;
-            const [px, py] = parent.get_transformed_position();
-            const box = btn.get_allocation_box();
-            const x = px + box.x1;
-            const y = py + box.y1;
-            const w = box.x2 - box.x1;
-            const h = box.y2 - box.y1;
-            entries.push({
-                btn,
-                x,
-                y,
-                w,
-                h,
-                center: this._isVertical ? y + h * 0.5 : x + w * 0.5,
-                factor: 0,
-                growth: 0,
-                tgtScale: 1.0,
-                tgtTx: 0,
-                tgtTy: 0,
-            });
-        }
-        this._restCenters = entries;
-        return entries;
-    }
-
-    _ensureWaveTicker() {
-        if (this._waveTimeline || this._destroyed || !this._actor)
-            return;
-        // Lock 1:1 to compositor VSync (60/120/144/165/240 Hz) with dt-normalized damping
-        this._waveLastTimeUs = GLib.get_monotonic_time();
-        this._waveTimeline = new Clutter.Timeline({
-            actor: this._actor,
-            duration: 1000,
-            repeat_count: -1,
-        });
-        this._waveTimelineId = this._waveTimeline.connect('new-frame', () => {
-            if (this._destroyed || !this._hoverAnimation) {
-                this._stopWaveTicker();
-                return;
-            }
-            const nowUs = GLib.get_monotonic_time();
-            // Clamp dt to 33ms so a transient GC pause never jumps on 120Hz+ VRR displays
-            const dt = Math.min(0.033, Math.max(0.001, (nowUs - this._waveLastTimeUs) / 1e6));
-            this._waveLastTimeUs = nowUs;
-            if (!this._stepFisheyeWave(dt))
-                this._stopWaveTicker();
-        });
-        this._waveTimeline.start();
-    }
-
-    _stepFisheyeWave(dt = 0.0083) {
-        let entries = this._restCenters;
-        if (!entries || entries.length === 0) {
-            const buttons = this._getOrderedHoverButtons();
-            if (buttons.length === 0)
-                return false;
-            entries = this._captureRestCenters(buttons);
-        }
-
-        const profile = HOVER_PROFILES[this._dockStyle] ?? HOVER_PROFILES.classic;
-        const maxDelta = profile.scale - 1.0;
-        const slot = this._getLayoutMetrics().slotSize;
-        const waveRadius = Math.max(96, slot * 3.05);
-        // Frame-rate independent exponential damping (identical feel at 60–240 Hz)
-        const speed = this._waveActive ? 22 : 16;
-        const lerp = 1 - Math.exp(-speed * dt);
-        const count = entries.length;
-
-        if (this._waveActive && this._waveCursor !== null) {
-            const cursor = this._waveCursor;
-            for (let i = 0; i < count; i++) {
-                const e = entries[i];
-                const dist = Math.abs(cursor - e.center);
-                const t = dist >= waveRadius ? 1 : dist / waveRadius;
-                const factor = t >= 1 ? 0 : Math.pow(Math.cos(t * Math.PI * 0.5), 1.55);
-                e.factor = factor;
-                e.growth = slot * maxDelta * factor * 0.54;
-            }
-
-            for (let i = 0; i < count; i++) {
-                const e = entries[i];
-                const scale = 1.0 + maxDelta * e.factor;
-                const lift = profile.lift * e.factor;
-                let spread = 0;
-                const signedDist = e.center - cursor;
-                if (signedDist > 1 || signedDist < -1) {
-                    const dir = signedDist > 0 ? 1 : -1;
-                    for (let j = 0; j < count; j++) {
-                        if (j === i)
-                            continue;
-                        const ej = entries[j];
-                        if ((dir > 0 && ej.center < e.center && ej.center >= cursor) ||
-                            (dir < 0 && ej.center > e.center && ej.center <= cursor)) {
-                            spread += ej.growth;
-                        }
-                    }
-                    spread += e.growth * 0.32;
-                    spread *= dir;
-                }
-                e.tgtScale = scale;
-                e.tgtTx = this._position === 'bottom' ? spread : (this._position === 'left' ? lift : -lift);
-                e.tgtTy = this._position === 'bottom' ? -lift : spread;
-            }
-        } else {
-            for (let i = 0; i < count; i++) {
-                const e = entries[i];
-                e.tgtScale = 1.0;
-                e.tgtTx = 0;
-                e.tgtTy = 0;
-            }
-        }
-
-        let maxErr = 0;
-        let tooltipEntry = null;
-        let tooltipState = null;
-
-        for (let i = 0; i < count; i++) {
-            const e = entries[i];
-            const btn = e.btn;
-            let st = this._waveState.get(btn);
-            if (!st) {
-                st = {scale: 1.0, tx: 0, ty: 0};
-                this._waveState.set(btn, st);
-            }
-            const ds = e.tgtScale - st.scale;
-            const dx = e.tgtTx - st.tx;
-            const dy = e.tgtTy - st.ty;
-            st.scale += ds * lerp;
-            st.tx += dx * lerp;
-            st.ty += dy * lerp;
-
-            const err = Math.max(Math.abs(ds), Math.abs(dx) * 0.05, Math.abs(dy) * 0.05);
-            if (err > maxErr)
-                maxErr = err;
-
-            btn.set_scale(st.scale, st.scale);
-            btn.set_translation(st.tx, st.ty, 0);
-
-            if (btn === this._tooltip?.anchor) {
-                tooltipEntry = e;
-                tooltipState = st;
-            }
-        }
-
-        // Zero-layout live tooltip positioning straight from cached rest bounds + state
-        if (this._tooltip?.visible && tooltipEntry && tooltipState && this._tooltip.hasSize)
-            this._tooltip.positionFromRest(tooltipEntry, tooltipState);
-
-        if (!this._waveActive && maxErr < 0.002) {
-            for (let i = 0; i < count; i++) {
-                entries[i].btn.set_scale(1.0, 1.0);
-                entries[i].btn.set_translation(0, 0, 0);
-            }
-            this._waveState.clear();
-            this._restCenters = null;
-            return false;
-        }
-        return true;
+        this._wave?.reset();
     }
 
     _settleFisheyeWave() {
-        if (this._destroyed)
-            return;
-        this._waveActive = false;
-        this._waveCursor = null;
-        this._ensureWaveTicker();
+        this._wave?.settle();
     }
 
     _applyFisheyeAt(stageX, stageY) {
-        if (!this._hoverAnimation || !this._enableAnimations || this._destroyed)
-            return;
-        const next = this._isVertical ? stageY : stageX;
-        if (this._waveActive && this._waveCursor !== null && Math.abs(next - this._waveCursor) < 0.25)
-            return;
-        this._waveActive = true;
-        this._waveCursor = next;
-        if (!this._restCenters)
-            this._captureRestCenters(this._getOrderedHoverButtons());
-        this._ensureWaveTicker();
+        this._wave?.applyAt(stageX, stageY);
     }
 
     _animateHover(actor, hovered) {
@@ -1928,7 +1666,7 @@ export class ShelfDock {
     }
 
     _animateUrgentHop(button) {
-        if (!button || this._destroyed || !this._enableAnimations || this._isDragging || this._waveActive)
+        if (!button || this._destroyed || !this._enableAnimations || this._isDragging || this._wave?.isActive)
             return;
         const hop = -7;
         const prop = this._position === 'bottom' ? 'translation_y' : 'translation_x';
@@ -3223,9 +2961,7 @@ export class ShelfDock {
         this._appsIcon = null;
         this._appsReflection = null;
 
-        this._stopWaveTicker();
-        this._waveState.clear();
-        this._restCenters = null;
+        this._wave?.destroy();
 
         if (this._surfaceCanvas && this._surfaceRepaintId) {
             this._surfaceCanvas.disconnect(this._surfaceRepaintId);
