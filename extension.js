@@ -5,7 +5,7 @@ import GLib from 'gi://GLib';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {ShelfDock} from './dock.js';
+import {ShelfDock} from './src/dock.js';
 
 const REBUILD_DEBOUNCE_MS = 180;
 

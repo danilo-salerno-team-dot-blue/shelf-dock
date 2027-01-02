@@ -27,21 +27,21 @@ import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import {BadgeMonitor, normalizeDesktopId} from './badges.js';
-import {drawAppGridIcon, drawTrashIcon} from './icons.js';
-import {Intellihide} from './intellihide.js';
+import {BadgeMonitor, normalizeDesktopId} from './services/badges.js';
+import {drawAppGridIcon, drawTrashIcon} from './rendering/icons.js';
+import {Intellihide} from './services/intellihide.js';
 import {
     createShelfReflection,
     disposeShelfReflection,
     updateShelfReflectionGeometry,
     updateShelfReflectionStyle,
-} from './reflections.js';
-import {drawShelf3D} from './shelf3d.js';
-import {drawSurface2D} from './surface2d.js';
-import {DockTooltip} from './tooltip.js';
-import {TrashMonitor} from './trash.js';
-import {MountMonitor} from './volumes.js';
-import {flushPendingPreviewDestroys, showWindowPreviewMenu} from './windowPreviews.js';
+} from './rendering/reflections.js';
+import {drawShelf3D} from './rendering/shelf3d.js';
+import {drawSurface2D} from './rendering/surface2d.js';
+import {DockTooltip} from './ui/tooltip.js';
+import {TrashMonitor} from './services/trash.js';
+import {MountMonitor} from './services/volumes.js';
+import {flushPendingPreviewDestroys, showWindowPreviewMenu} from './ui/windowPreviews.js';
 
 const ANIMATION_TIME_MS = 180;
 const HOVER_ANIMATION_MS = 135;

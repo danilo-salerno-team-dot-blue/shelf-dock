@@ -5,7 +5,7 @@ import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const src = fs.readFileSync(resolve(root, 'dock.js'), 'utf8');
+const src = fs.readFileSync(resolve(root, 'src/dock.js'), 'utf8');
 
 function extractMethod(name) {
     const start = src.indexOf(`    ${name}(`);

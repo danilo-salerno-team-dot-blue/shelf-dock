@@ -5,7 +5,7 @@ import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
-import {drawSurface2D} from './surface2d.js';
+import {drawSurface2D} from './src/rendering/surface2d.js';
 
 const THEME_GROUPS = [
     {

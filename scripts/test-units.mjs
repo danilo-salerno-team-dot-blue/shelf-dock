@@ -28,7 +28,7 @@ for (const nick of ['focus-or-cycle', 'focus-or-minimize', 'focus-or-previews'])
     assert.ok(schema.includes(`nick="${nick}"`), `Missing click-action nick: ${nick}`);
 
 // 2b. Surface & CSS safety invariants (premultiplied ARGB32 noise tile + no multi-layer box-shadow)
-const surfaceSrc = fs.readFileSync('surface2d.js', 'utf8');
+const surfaceSrc = fs.readFileSync('src/rendering/surface2d.js', 'utf8');
 assert.ok(surfaceSrc.includes('cachedNoiseBuf') && surfaceSrc.includes('cachedNoiseSurface'), 'surface2d.js must pin noise buffer and surface');
 assert.ok(surfaceSrc.includes('const c = v > 128 ? a : 0;'), 'surface2d.js noise tile must emit premultiplied ARGB32 bytes');
 const cssSrc = fs.readFileSync('stylesheet.css', 'utf8');
@@ -61,21 +61,21 @@ const normalize = id => (id ?? '').replace(/\.desktop$/i, '').toLowerCase();
 assert.equal(normalize('org.gnome.Nautilus.desktop'), 'org.gnome.nautilus');
 assert.equal(normalize('firefox'), 'firefox');
 
-// 5. Verify modular wiring in dock.js & Makefile
-const dockSrc = fs.readFileSync('dock.js', 'utf8');
-for (const mod of ['./reflections.js', './tooltip.js', './windowPreviews.js', './volumes.js'])
-    assert.ok(dockSrc.includes(mod), `dock.js must import ${mod}`);
-assert.ok(dockSrc.includes('Atk.Role.PUSH_BUTTON'), 'dock.js must declare Atk.Role.PUSH_BUTTON');
-assert.ok(dockSrc.includes('window-demands-attention'), 'dock.js must listen for window-demands-attention');
-assert.ok(dockSrc.includes('PowerProfileMonitor'), 'dock.js must respect Power Saver mode');
-assert.ok(dockSrc.includes('_buildResizeHandle') && dockSrc.includes('_stopResizeDrag'), 'dock.js must provide interactive resize handle');
+// 5. Verify modular wiring in src/dock.js & Makefile
+const dockSrc = fs.readFileSync('src/dock.js', 'utf8');
+for (const mod of ['./rendering/reflections.js', './ui/tooltip.js', './ui/windowPreviews.js', './services/volumes.js'])
+    assert.ok(dockSrc.includes(mod), `src/dock.js must import ${mod}`);
+assert.ok(dockSrc.includes('Atk.Role.PUSH_BUTTON'), 'src/dock.js must declare Atk.Role.PUSH_BUTTON');
+assert.ok(dockSrc.includes('window-demands-attention'), 'src/dock.js must listen for window-demands-attention');
+assert.ok(dockSrc.includes('PowerProfileMonitor'), 'src/dock.js must respect Power Saver mode');
+assert.ok(dockSrc.includes('_buildResizeHandle') && dockSrc.includes('_stopResizeDrag'), 'src/dock.js must provide interactive resize handle');
 assert.ok(Number(dockSrc.match(/const MIN_ICON_SIZE = (\d+)/)?.[1]) <= 14, 'MIN_ICON_SIZE must shrink enough for dense vertical docks');
 
-const shelfSrc = fs.readFileSync('shelf3d.js', 'utf8');
+const shelfSrc = fs.readFileSync('src/rendering/shelf3d.js', 'utf8');
 assert.ok(shelfSrc.includes('w * 0.78') && shelfSrc.includes('w * 0.22'), 'side 3D shelf deck must cover icons generously');
 
 const makefile = fs.readFileSync('Makefile', 'utf8');
-for (const f of ['reflections.js', 'tooltip.js', 'windowPreviews.js', 'volumes.js'])
+for (const f of ['src/rendering/reflections.js', 'src/ui/tooltip.js', 'src/ui/windowPreviews.js', 'src/services/volumes.js'])
     assert.ok(makefile.includes(f), `Makefile must package ${f}`);
 
 console.log('Unit tests OK');
