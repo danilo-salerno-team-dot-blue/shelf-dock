@@ -32,6 +32,7 @@ import {drawAppGridIcon, drawTrashIcon} from './icons.js';
 import {Intellihide} from './intellihide.js';
 import {
     createShelfReflection,
+    disposeShelfReflection,
     updateShelfReflectionGeometry,
     updateShelfReflectionStyle,
 } from './reflections.js';
@@ -1430,6 +1431,8 @@ export class ShelfDock {
         this._menus = [];
         this._menuOpenCount = this._trashMenu?.isOpen ? 1 : 0;
 
+        for (const item of this._appButtons.values())
+            disposeShelfReflection(item.reflection);
         this._appsBox.destroy_all_children();
         this._runningSep = null;
         this._appButtons.clear();
@@ -3208,6 +3211,7 @@ export class ShelfDock {
             this._trashIcon.disconnect(this._trashIconRepaintId);
             this._trashIconRepaintId = 0;
         }
+        disposeShelfReflection(this._trashReflection);
         this._trashIcon = null;
         this._trashReflection = null;
 
@@ -3215,6 +3219,7 @@ export class ShelfDock {
             this._appsIcon.disconnect(this._appsIconRepaintId);
             this._appsIconRepaintId = 0;
         }
+        disposeShelfReflection(this._appsReflection);
         this._appsIcon = null;
         this._appsReflection = null;
 

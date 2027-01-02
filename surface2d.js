@@ -2,11 +2,13 @@
 
 import Cairo from 'cairo';
 
+let cachedNoiseBuf = null;
+let cachedNoiseSurface = null;
 let cachedNoisePattern = null;
 
 /**
  * Lazily build and cache a tiny deterministic monochrome frosted-glass grain tile
- * (zero allocations after first call, removes 8-bit gradient banding on HiDPI).
+ * (premultiplied ARGB32, backing buffer & surface pinned to prevent GC use-after-free).
  */
 export function getNoisePattern() {
     if (cachedNoisePattern)
@@ -17,17 +19,19 @@ export function getNoisePattern() {
     for (let i = 0; i < sz * sz; i++) {
         seed = (seed * 1664525 + 1013904223) >>> 0;
         const v = (seed >>> 24) & 0xff;
-        const lum = v > 128 ? 255 : 0;
         const a = Math.round(Math.abs(v - 128) * 0.14); // ultra-subtle matte grain
+        const c = v > 128 ? a : 0; // strictly premultiplied ARGB32 (0 <= c <= a)
         const o = i * 4;
-        buf[o] = lum;
-        buf[o + 1] = lum;
-        buf[o + 2] = lum;
+        buf[o] = c;
+        buf[o + 1] = c;
+        buf[o + 2] = c;
         buf[o + 3] = a;
     }
     const sf = Cairo.ImageSurface.createFromData(buf, Cairo.Format.ARGB32, sz, sz, sz * 4);
     const pat = new Cairo.SurfacePattern(sf);
     pat.setExtend(Cairo.Extend.REPEAT);
+    cachedNoiseBuf = buf;
+    cachedNoiseSurface = sf;
     cachedNoisePattern = pat;
     return pat;
 }

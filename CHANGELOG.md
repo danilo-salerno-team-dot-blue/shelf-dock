@@ -4,6 +4,15 @@ All notable changes to **GNOME Dock** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses [Semantic Versioning](https://semver.org/) via `version-name` in `metadata.json`.
 
+## [1.6.3] - 2027-01-02
+
+### Fixed
+- **Hardened rapid theme switching & fixed Cairo/CSS bugs behind GNOME Shell freezes (`surface2d.js`, `reflections.js`, `dock.js`, `extension.js`, `stylesheet.css`)**:
+  - Fixed `getNoisePattern()` (`surface2d.js`) to emit strictly premultiplied `ARGB32` bytes (`0 <= c <= a`) and pin both the backing `Uint8Array` and `Cairo.ImageSurface` at module scope so GC can never invalidate the tile buffer while Pixman/Cairo composites it.
+  - Added `disposeShelfReflection()` (`reflections.js`) to cleanly detach `Clutter.ShaderEffect` and clear `Clutter.Clone` sources during rebuilds/teardown (`dock.js`) before destroying actors.
+  - Raised `REBUILD_DEBOUNCE_MS` from `80` to `180 ms` and added a re-entrancy guard in `_rebuildDocks()` (`extension.js`) so rapid clicks across all 16 themes coalesce cleanly without churning GPU pipelines on Mutter 51 / `i915`.
+  - Replaced unsupported multi-layer comma-separated `box-shadow` declarations in `stylesheet.css` (`.gd-style-liquid-dark`, `.gd-style-liquid-light`, `.gd-high-contrast .gd-app-button:focus`) to eliminate `Ignoring excess values in shadow definition` warnings from St CSS.
+
 ## [1.6.2] - 2027-01-02
 
 ### Changed

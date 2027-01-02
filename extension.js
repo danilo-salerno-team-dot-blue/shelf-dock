@@ -7,7 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {ShelfDock} from './dock.js';
 
-const REBUILD_DEBOUNCE_MS = 80;
+const REBUILD_DEBOUNCE_MS = 180;
 
 const THEME_PAIRS = [
     ['shelf-3d-dark', 'shelf-3d'],
@@ -242,18 +242,25 @@ export default class ShelfDockExtension extends Extension {
     }
 
     _rebuildDocks() {
-        this._destroyDocks();
+        if (this._rebuilding)
+            return;
+        this._rebuilding = true;
+        try {
+            this._destroyDocks();
 
-        for (const monitor of this._getTargetMonitors()) {
-            const dock = new ShelfDock(
-                monitor,
-                this._settings,
-                () => this.openPreferences()
-            );
-            this._docks.push(dock);
+            for (const monitor of this._getTargetMonitors()) {
+                const dock = new ShelfDock(
+                    monitor,
+                    this._settings,
+                    () => this.openPreferences()
+                );
+                this._docks.push(dock);
+            }
+
+            this._suppressOriginalDash();
+        } finally {
+            this._rebuilding = false;
         }
-
-        this._suppressOriginalDash();
     }
 
     _suppressStartupOverview(isFirstEnable) {

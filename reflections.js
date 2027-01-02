@@ -99,6 +99,23 @@ export function updateShelfReflectionGeometry(reflActor, iconSize, metrics) {
         _applySliceClips(reflActor, iconSize);
 }
 
+export function disposeShelfReflection(reflActor) {
+    if (!reflActor)
+        return;
+    try {
+        if (reflActor._isMultiStrip) {
+            for (const child of reflActor.get_children()) {
+                child.set_source?.(null);
+            }
+        } else {
+            reflActor.remove_effect_by_name?.('shelf-reflection-fade');
+            reflActor.set_source?.(null);
+        }
+    } catch {
+        // Actor may already be disposed during teardown
+    }
+}
+
 export function updateShelfReflectionStyle(reflActor, visible, opacityPct) {
     if (!reflActor)
         return;
