@@ -32,7 +32,12 @@ const surfaceSrc = fs.readFileSync('surface2d.js', 'utf8');
 assert.ok(surfaceSrc.includes('cachedNoiseBuf') && surfaceSrc.includes('cachedNoiseSurface'), 'surface2d.js must pin noise buffer and surface');
 assert.ok(surfaceSrc.includes('const c = v > 128 ? a : 0;'), 'surface2d.js noise tile must emit premultiplied ARGB32 bytes');
 const cssSrc = fs.readFileSync('stylesheet.css', 'utf8');
-assert.ok(!/box-shadow\s*:[^;]*,/.test(cssSrc), 'stylesheet.css must not use comma-separated multi-layer box-shadow unsupported by St');
+for (const m of cssSrc.matchAll(/box-shadow\s*:([^;]+);/g)) {
+    let stripped = m[1];
+    while (/\([^()]*\)/.test(stripped))
+        stripped = stripped.replace(/\([^()]*\)/g, '');
+    assert.ok(!stripped.includes(','), `stylesheet.css must not use comma-separated multi-layer box-shadow: ${m[0]}`);
+}
 
 // 3. Test pure reflection shader curve math (no NaN / monotonic / fades cleanly to 0)
 const fade = uvY => {
